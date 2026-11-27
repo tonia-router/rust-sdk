@@ -34,6 +34,8 @@ struct ErrorExtras {
     capability: Option<String>,
     provider: Option<String>,
     reason: Option<String>,
+    source: Option<String>,
+    upstream_status: Option<u16>,
 }
 
 #[derive(Debug, Clone, thiserror::Error)]
@@ -183,6 +185,17 @@ impl ToniaError {
         self.extras.reason.as_deref()
     }
 
+    /// Who refused the call: `pass` (Pass itself) or `upstream` (the lab).
+    /// `None` when the body carried no `error.source`.
+    pub fn source(&self) -> Option<&str> {
+        self.extras.source.as_deref()
+    }
+
+    /// The lab's HTTP status when [`source`](Self::source) is `upstream`.
+    pub fn upstream_status(&self) -> Option<u16> {
+        self.extras.upstream_status
+    }
+
     fn with_scope(mut self, scope: Option<String>) -> Self {
         self.extras.scope = scope;
         self
@@ -200,6 +213,12 @@ impl ToniaError {
 
     fn with_reason(mut self, reason: Option<String>) -> Self {
         self.extras.reason = reason;
+        self
+    }
+
+    fn with_source(mut self, source: Option<String>, upstream_status: Option<u16>) -> Self {
+        self.extras.source = source;
+        self.extras.upstream_status = upstream_status;
         self
     }
 
@@ -284,7 +303,12 @@ pub fn error_from_structured(
         .and_then(Value::as_str)
         .unwrap_or("unknown")
         .to_string();
-    match error_type.as_str() {
+    let source = string_from_value(err, "source");
+    let upstream_status = err
+        .get("upstream_status")
+        .and_then(Value::as_u64)
+        .and_then(|status| u16::try_from(status).ok());
+    let error = match error_type.as_str() {
         "authentication_error" => ToniaError::new(
             message,
             ErrorKind::Authentication,
@@ -410,7 +434,8 @@ pub fn error_from_structured(
             body,
             headers,
         ),
-    }
+    };
+    error.with_source(source, upstream_status)
 }
 
 pub fn error_from_http_fallback(

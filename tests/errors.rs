@@ -354,3 +354,50 @@ fn string_error_envelope_leaves_retryable_none() {
     assert_eq!(err.retryable, None);
     assert_eq!(err.message, "upstream_said_no");
 }
+
+#[test]
+fn a_pass_refusal_says_pass() {
+    let err = raise_from_response_body(
+        &json!({"error": {
+            "type": "rate_limit_error",
+            "code": "admission_rate_limited",
+            "reason": "rpm_per_key",
+            "scope": "key",
+            "retryable": true,
+            "source": "pass",
+        }}),
+        429,
+        &headers(&[("Retry-After", "2")]),
+    )
+    .unwrap_err();
+    assert_eq!(err.kind, ErrorKind::RateLimit);
+    assert_eq!(err.source(), Some("pass"));
+    assert_eq!(err.upstream_status(), None);
+}
+
+#[test]
+fn a_lab_refusal_says_upstream_with_the_lab_status() {
+    let err = raise_from_response_body(
+        &json!({"error": {
+            "message": "Rate limit reached",
+            "type": "requests",
+            "code": "rate_limit_exceeded",
+            "source": "upstream",
+            "upstream_status": 429,
+        }}),
+        429,
+        &headers(&[("Retry-After", "7")]),
+    )
+    .unwrap_err();
+    assert_eq!(err.source(), Some("upstream"));
+    assert_eq!(err.upstream_status(), Some(429));
+    assert_eq!(err.status, Some(429));
+    assert_eq!(err.retry_after_seconds(), Some(7));
+}
+
+#[test]
+fn a_body_without_source_leaves_it_unset() {
+    let err = error_from_structured(&structured("entitlement_error"), Some(402), None, Vec::new());
+    assert_eq!(err.source(), None);
+    assert_eq!(err.upstream_status(), None);
+}
