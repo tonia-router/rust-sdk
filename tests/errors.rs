@@ -397,7 +397,12 @@ fn a_lab_refusal_says_upstream_with_the_lab_status() {
 
 #[test]
 fn a_body_without_source_leaves_it_unset() {
-    let err = error_from_structured(&structured("entitlement_error"), Some(402), None, Vec::new());
+    let err = error_from_structured(
+        &structured("entitlement_error"),
+        Some(402),
+        None,
+        Vec::new(),
+    );
     assert_eq!(err.source(), None);
     assert_eq!(err.upstream_status(), None);
 }
