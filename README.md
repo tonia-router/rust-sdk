@@ -2,12 +2,12 @@
 
 Official Rust client for [tonia Pass](https://pass.tonia.ca).
 
-**Crate:** `tonia-sdk` **0.4.5** — GitHub `main` / tag `v0.4.5`. Not on
+**Crate:** `tonia-sdk` **0.4.6** — GitHub `main` / tag `v0.4.6`. Not on
 crates.io yet. Do not `cargo add tonia-sdk` from the registry.
 **API contract:** [`tonia-api`](https://github.com/tonia-router/tonia-api)
 
 ```toml
-tonia-sdk = { git = "https://github.com/tonia-router/rust-sdk", tag = "v0.4.5" }
+tonia-sdk = { git = "https://github.com/tonia-router/rust-sdk", tag = "v0.4.6" }
 # local Tonia tree:
 # tonia-sdk = { path = "../tonia-router/rust-sdk" }
 ```
@@ -61,10 +61,11 @@ async fn main() -> Result<(), tonia_sdk::ToniaError> {
 Live is `client.realtime.connect`. Speech returns raw bytes; STT is multipart
 (`TranscriptionFile`, no `data:` URI).
 
-User-Agent is `tonia-sdk-rs/0.4.5`. The crate reads `TONIA_API_KEY` and
+User-Agent is `tonia-sdk-rs/0.4.6`. The crate reads `TONIA_API_KEY` and
 `TONIA_REALTIME_URL` only. It does not read `TONIA_BASE_URL`. It does not
 auto-retry — follow `retryable` and `retry_after_seconds` on
-[`ToniaError`](src/errors.rs).
+[`ToniaError`](src/errors.rs). `source()` says who refused: `pass` for Pass
+itself, `upstream` for the lab, with the lab's status in `upstream_status()`.
 
 Image inputs must contain inline bytes, such as a
 `data:image/png;base64,...` URL. Pass returns the non-retryable
